@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>BOLILLERO</title>
+<style>
+ body { font-family: Arial; text-align:center; padding:20px; }
+ #number { font-size:80px; margin:20px; }
+ button { padding:10px 20px; font-size:18px; }
+</style>
+</head>
+<body>
+<h1>BOLILLERO</h1>
+
+<input id="maxNum" type="number" value="50" min="2"> Máximo<br><br>
+<input id="target" type="number" value="4" min="2"> Repeticiones para ganar<br><br>
+
+<button onclick="start()">Iniciar</button>
+<button onclick="resetAll()">Reset</button>
+
+<div id="number">-</div>
+<div id="stats"></div>
+
+<script>
+let counts = {};
+let phase = 1;
+let list1 = [];
+let list2 = [];
+let interval;
+let delay = 3000;
+
+function speak(n){
+  const v = new SpeechSynthesisUtterance(String(n));
+  v.rate = 0.9;
+  v.pitch = 1;
+  v.volume = 1;
+  speechSynthesis.speak(v);
+}
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+}
+
+function init(){
+  counts = {};
+  let max = Number(maxNum.value);
+  for(let i=1;i<=max;i++) counts[i]=0;
+  list1 = Array.from({length:max},(_,i)=>i+1);
+  list2 = Array.from({length:max},(_,i)=>i+1);
+  shuffle(list1);
+  shuffle(list2);
+  phase = 1;
+}
+
+function draw(){
+  let max = Number(maxNum.value);
+  let target = Number(target.value);
+  let n;
+
+  if(phase===1){
+    if(list1.length===0){ phase=2; return draw(); }
+    n = list1.pop();
+  } 
+  else if(phase===2){
+    if(list2.length===0){ phase=3; return draw(); }
+    n = list2.pop();
+  }
+  else {
+    n = Math.floor(Math.random()*max)+1;
+  }
+
+  counts[n]++;
+  number.innerText = n;
+  speak(n);
+  updateStats();
+
+  if(phase===3){
+    let near = Object.values(counts).filter(c=>c===target-1).length;
+    if(near>=3 && counts[n]===target){
+      clearInterval(interval);
+      number.innerText = "GANADOR: "+n;
+    }
+  }
+}
+
+function updateStats(){
+  let html="";
+  for(const k in counts){
+    html += k+": "+counts[k]+"<br>";
+  }
+  stats.innerHTML = html;
+}
+
+function start(){
+  init();
+  clearInterval(interval);
+  interval = setInterval(draw, delay);
+}
+
+function resetAll(){
+  clearInterval(interval);
+  number.innerText="-";
+  stats.innerHTML="";
+}
+</script>
+</body>
+</html>
